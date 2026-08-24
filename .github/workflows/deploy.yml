@@ -1,4 +1,45 @@
-  deploy:
+name: CI and Deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: avatar-web-production
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Type-check, lint, test, and build
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+
+      - run: npm ci
+      - run: npm run typecheck --if-present
+      - run: npm run lint --if-present
+      - run: npm test --if-present
+      - run: npm run build
+
+      - name: Upload site build
+        uses: actions/upload-artifact@v4
+        with:
+          name: avatar-web
+          path: dist/
+          retention-days: 7
+
+    deploy:
     name: Deploy to Production
     needs: test
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
