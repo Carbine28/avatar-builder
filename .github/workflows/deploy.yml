@@ -1,0 +1,92 @@
+name: CI and Deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: avatar-web-production
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Type-check, lint, test, and build
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+
+      - run: npm ci
+      - run: npm run typecheck --if-present
+      - run: npm run lint --if-present
+      - run: npm test --if-present
+      - run: npm run build
+
+      - name: Upload site build
+        uses: actions/upload-artifact@v4
+        with:
+          name: avatar-web
+          path: dist/
+          retention-days: 7
+
+  deploy:
+    name: Deploy to Production
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download site build
+        uses: actions/download-artifact@v5
+        with:
+          name: avatar-web
+          path: dist
+
+      - name: Create release directory
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_DEPLOY_KEY }}
+          script: |
+            mkdir -p /srv/avatar-releases/releases/${{ github.sha }}
+
+      - name: Upload static site
+        uses: appleboy/scp-action@v1
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_DEPLOY_KEY }}
+          source: "dist/*"
+          target: /srv/avatar-releases/releases/${{ github.sha }}
+          strip_components: 1
+          overwrite: true
+
+      - name: Activate release
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_DEPLOY_KEY }}
+          script: |
+            set -euo pipefail
+
+            release=/srv/avatar-releases/releases/${{ github.sha }}
+
+            test -f "$release/index.html"
+            test -f "$release/unity/Build/unity.wasm.br"
+
+            chmod -R a+rX "$release"
+
+            ln -sfn "$release" /srv/avatar-releases/current.next
+            mv -Tf /srv/avatar-releases/current.next /srv/avatar-releases/current
