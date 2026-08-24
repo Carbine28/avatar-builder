@@ -52,27 +52,19 @@ jobs:
           name: avatar-web
           path: dist
 
-      - name: Create release directory
-        uses: appleboy/ssh-action@v1
-        with:
-          host: ${{ secrets.VPS_HOST }}
-          username: ${{ secrets.VPS_USER }}
-          key: ${{ secrets.VPS_DEPLOY_KEY }}
-          script: |
-            mkdir -p /srv/avatar-releases/releases/${{ github.sha }}
+            - name: Create deployment archive
+        run: tar -C dist -czf avatar-web.tar.gz .
 
-      - name: Upload static site
+      - name: Upload deployment archive
         uses: appleboy/scp-action@v1
         with:
           host: ${{ secrets.VPS_HOST }}
           username: ${{ secrets.VPS_USER }}
           key: ${{ secrets.VPS_DEPLOY_KEY }}
-          source: "dist/*"
-          target: /srv/avatar-releases/releases/${{ github.sha }}
-          strip_components: 1
-          overwrite: true
+          source: avatar-web.tar.gz
+          target: /tmp
 
-      - name: Activate release
+      - name: Extract and activate release
         uses: appleboy/ssh-action@v1
         with:
           host: ${{ secrets.VPS_HOST }}
@@ -81,12 +73,18 @@ jobs:
           script: |
             set -euo pipefail
 
-            release=/srv/avatar-releases/releases/${{ github.sha }}
+            base=/srv/avatar-releases
+            release="$base/releases/${{ github.sha }}"
+
+            mkdir -p "$release"
+            tar -xzf /tmp/avatar-web.tar.gz -C "$release"
+            rm -f /tmp/avatar-web.tar.gz
 
             test -f "$release/index.html"
+            test -f "$release/assets/index-BSLaYO9W.css"
             test -f "$release/unity/Build/unity.wasm.br"
 
             chmod -R a+rX "$release"
 
-            ln -sfn "$release" /srv/avatar-releases/current.next
-            mv -Tf /srv/avatar-releases/current.next /srv/avatar-releases/current
+            ln -sfn "$release" "$base/current.next"
+            mv -Tf "$base/current.next" "$base/current"
