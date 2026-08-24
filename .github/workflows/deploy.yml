@@ -52,7 +52,7 @@ jobs:
           name: avatar-web
           path: dist
 
-            - name: Create deployment archive
+      - name: Create deployment archive
         run: tar -C dist -czf avatar-web.tar.gz .
 
       - name: Upload deployment archive
