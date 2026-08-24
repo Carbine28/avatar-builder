@@ -33,7 +33,7 @@ jobs:
       - run: npm run build
 
       - name: Upload site build
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v8
         with:
           name: avatar-web
           path: dist/
@@ -47,7 +47,7 @@ jobs:
 
     steps:
       - name: Download site build
-        uses: actions/download-artifact@v5
+        uses: actions/download-artifact@v8
         with:
           name: avatar-web
           path: dist
