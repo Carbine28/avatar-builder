@@ -2,11 +2,21 @@ import "./App.css";
 
 import { useEffect, useState } from "react";
 import { Unity, useUnityContext } from "react-unity-webgl";
+import ExportModal from "../components/ExportModal";
+import ImportModal from "../components/ImportModal";
+import ToastWrapper from "../components/ToastWrapper";
 
 const unityBase = `${import.meta.env.BASE_URL}unity/Build`;
 
 export default function App() {
-  const { unityProvider, addEventListener, removeEventListener, isLoaded, loadingProgression } = useUnityContext({
+  const {
+    unityProvider,
+    addEventListener,
+    removeEventListener,
+    sendMessage,
+    isLoaded,
+    loadingProgression,
+  } = useUnityContext({
     loaderUrl: `${unityBase}/unity.loader.js`,
     dataUrl: `${unityBase}/unity.data.br`,
     frameworkUrl: `${unityBase}/unity.framework.js.br`,
@@ -41,7 +51,17 @@ export default function App() {
         <header className="app-header">
           
         </header>
-
+        <ToastWrapper/>
+        <ImportModal
+          addEventListener={addEventListener}
+          removeEventListener={removeEventListener}
+          sendMessage={sendMessage}
+          isLoaded={isLoaded}
+        />
+        <ExportModal
+          addEventListener={addEventListener}
+          removeEventListener={removeEventListener}
+        />
         <main className="game-shell">
           {isLoaded === false && (
             <div className="loading-overlay">

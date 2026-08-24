@@ -5,5 +5,11 @@ export const UnityReactObjects = {
 } as const;
 
 export const UnityReactMethods = {
-    SetText: "SetText"
+    SetText: "SetText",
+    ImportCustomization: "ConfirmImport"
 } as const
+
+export const UnityReactEvents = {
+    OpenImportModal: "OpenImportModal",
+    ExportCustomization: "ExportCustomization",
+} as const;
